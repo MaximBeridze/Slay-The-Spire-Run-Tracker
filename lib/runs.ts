@@ -1,7 +1,5 @@
 import "server-only";
-import { readFile, writeFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
-import path from "node:path";
+import { prisma } from "./prisma";
 
 export type Run = {
   id: string;
@@ -15,35 +13,51 @@ export type Run = {
 
 export type RunInput = Omit<Run, "id">;
 
-const runsFile = path.join(
-  process.cwd(),
-  "data",
-  "runs.mock.json",
-);
-
 export async function getRuns(): Promise<Run[]> {
-  const contents = await readFile(
-    runsFile,
-    "utf8",
-  );
+  const runs = await prisma.run.findMany({
+    include: {
+      character: true
+    }
+  });
 
-  return JSON.parse(contents);
+  return runs.map((run) => ({
+    id: run.id,
+    character: run.character.name,
+    ascension: run.ascension,
+    mode: run.mode,
+    result: run.result,
+    deck: run.deck,
+    relics: run.relics
+  }));
 }
+export async function createRun(input: RunInput): Promise<Run> {
+  const slug = input.character.toLowerCase();
 
-export async function createRun(
-  input: RunInput
-): Promise<Run> {
-  const runs = await getRuns();
+  const run = await prisma.run.create({
+    data: {
+      character: {
+        connectOrCreate: {
+          where: { slug: slug },
+          create: {
+            name: input.character,
+            slug: slug
+          }
+        }
+      },
+      ascension: input.ascension,
+      mode: input.mode,
+      result: input.result,
+      deck: input.deck,
+      relics: input.relics
+    },
+    include: {
+      character: true
+    }
+  });
 
-  const run: Run = {
+  return {
     ...input,
-    id: randomUUID(),
+    id: run.id,
+    character: run.character.name
   };
-
-  await writeFile(
-    runsFile,
-    JSON.stringify([...runs, run], null, 2) + "\n"
-  );
-
-  return run;
 }
