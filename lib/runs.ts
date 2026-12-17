@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "./prisma";
+import { Prisma } from "@/generated/prisma/client";
 
 export type Run = {
   id: string;
@@ -86,4 +87,53 @@ export async function createRun(input: RunInput): Promise<Run> {
     id: run.id,
     character: run.character.name
   };
+}
+
+export async function updateRun(
+  id: string,
+  input: RunInput
+): Promise<Run | undefined> {
+  const slug = input.character.toLowerCase();
+
+  try {
+    const run = await prisma.run.update({
+      where: { id: id },
+      data: {
+        character: {
+          connectOrCreate: {
+            where: { slug: slug },
+            create: {
+              name: input.character,
+              slug: slug
+            }
+          }
+        },
+        ascension: input.ascension,
+        mode: input.mode,
+        result: input.result,
+        deck: input.deck,
+        relics: input.relics,
+        editCount: { increment: 1 }
+      },
+      include: {
+        character: true
+      }
+    });
+
+    return {
+      ...input,
+      id: run.id,
+      character: run.character.name
+    };
+
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === "P2025" || error.code === "P2003")
+    ) {
+      return undefined;
+    }
+
+    throw error;
+  }
 }
