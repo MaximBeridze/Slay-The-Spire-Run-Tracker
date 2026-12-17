@@ -137,3 +137,25 @@ export async function updateRun(
     throw error;
   }
 }
+
+export async function deleteRun(id: string): Promise<boolean> {
+  try {
+    await prisma.run.delete({
+      where: {
+        id: id
+      }
+    });
+
+    return true;
+
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === "P2025" || error.code === "P2003")
+    ) {
+      return false;
+    }
+
+    throw error;
+  }
+}

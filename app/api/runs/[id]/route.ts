@@ -1,4 +1,4 @@
-import { getRunById, updateRun } from "@/lib/runs";
+import { getRunById, updateRun, deleteRun } from "@/lib/runs";
 import { jsonError, readJson, serverError } from "@/lib/http";
 import { validateRunInput } from "@/lib/validate";
 import { revalidatePath } from "next/cache";
@@ -58,6 +58,29 @@ export async function PUT(
         revalidatePath(`/runs/${id}`);
 
         return Response.json(run);
+    } catch (error) {
+        return serverError(error);
+    }
+}
+
+export async function DELETE(
+    _request: Request,
+    { params }: Context
+) {
+    try {
+        const { id } = await params;
+
+        const deleted = await deleteRun(id);
+
+        if (!deleted) {
+            return jsonError(404, "Run not found");
+        }
+
+        revalidatePath("/");
+        revalidatePath("/runs");
+        revalidatePath(`/runs/${id}`);
+
+        return new Response(null, { status: 204 });
     } catch (error) {
         return serverError(error);
     }
