@@ -30,6 +30,32 @@ export async function getRuns(): Promise<Run[]> {
     relics: run.relics
   }));
 }
+
+export async function getRunById(
+  id: string
+): Promise<Run | undefined> {
+  const run = await prisma.run.findUnique({
+    where: {
+      id: id
+    },
+    include: {
+      character: true
+    }
+  });
+
+  if (!run) return undefined;
+
+  return {
+    id: run.id,
+    character: run.character.name,
+    ascension: run.ascension,
+    mode: run.mode,
+    result: run.result,
+    deck: run.deck,
+    relics: run.relics
+  };
+}
+
 export async function createRun(input: RunInput): Promise<Run> {
   const slug = input.character.toLowerCase();
 
