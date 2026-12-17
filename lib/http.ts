@@ -1,4 +1,5 @@
 import "server-only";
+import { Prisma } from "@/generated/prisma/client";
 
 export type ApiError = {
   error: string;
@@ -41,6 +42,13 @@ export async function readJson(
 }
 
 export function serverError(err: unknown) {
+  if (
+    err instanceof Prisma.PrismaClientKnownRequestError &&
+    err.code === "P2002"
+  ) {
+    return jsonError(409, "A record with this value already exists");
+  }
+
   console.error(err);
 
   return jsonError(
