@@ -11,6 +11,8 @@ export function RunHistory({ initialRuns }: { initialRuns: Run[] }) {
     const [failed, setFailed] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [editingRun, setEditingRun] = useState<Run | null>(null);
+
 
     useEffect(() => {
         fetch("/api/runs")
@@ -48,6 +50,7 @@ export function RunHistory({ initialRuns }: { initialRuns: Run[] }) {
             setRuns(previousRuns =>
                 previousRuns.filter(run => run.id !== id)
             );
+            setEditingRun(current => current?.id === id ? null : current);
 
         } catch {
             setDeleteError("Could not delete the run. Please try again.");
@@ -59,7 +62,24 @@ export function RunHistory({ initialRuns }: { initialRuns: Run[] }) {
     return (
         <section>
             {!loading && (
-                <RunForm onCreated={(run) => { setRuns((previousRuns) => [...previousRuns, run]) }} />
+                <RunForm
+                    key={editingRun?.id ?? "new"}
+                    editingRun={editingRun}
+                    onCancel={() => setEditingRun(null)}
+                    onSaved={(savedRun) => {
+                        if (editingRun) {
+                            setRuns(previousRuns =>
+                                previousRuns.map(run =>
+                                    run.id === savedRun.id ? savedRun : run
+                                )
+                            );
+                        } else {
+                            setRuns(previousRuns => [...previousRuns, savedRun]);
+                        }
+
+                        setEditingRun(null);
+                    }}
+                />
             )}
             {loading && <p role="status">Refreshing run history...</p>}
             {failed && <p role="alert">Run history could not be refreshed.</p>}
@@ -78,6 +98,14 @@ export function RunHistory({ initialRuns }: { initialRuns: Run[] }) {
                             <Link href={`/runs/${run.id}`}>
                                 {run.character} · Ascension {run.ascension} · {run.result}
                             </Link>
+                            <button
+                                type="button"
+                                onClick={() => setEditingRun(run)}
+                                disabled={deletingId !== null || loading}
+                                className="ml-4 text-blue-500 hover:underline"
+                            >
+                                Edit
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => handleDelete(run.id)}

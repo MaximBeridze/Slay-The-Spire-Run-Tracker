@@ -2,10 +2,12 @@ import { useState, type FormEvent } from "react";
 import type { Run } from "@/lib/runs";
 
 type Props = {
-    onCreated: (run: Run) => void;
+    editingRun: Run | null;
+    onSaved: (run: Run) => void;
+    onCancel: () => void;
 };
 
-export function RunForm({ onCreated }: Props) {
+export function RunForm({ editingRun, onSaved, onCancel }: Props) {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [fields, setFields] = useState<Record<string, string>>({});
@@ -21,8 +23,12 @@ export function RunForm({ onCreated }: Props) {
         setFields({});
 
         try {
-            const res = await fetch("/api/runs", {
-                method: "POST",
+            const url = editingRun
+                ? `/api/runs/${editingRun.id}`
+                : "/api/runs";
+
+            const res = await fetch(url, {
+                method: editingRun ? "PUT" : "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     character: form.get("character"),
@@ -48,7 +54,7 @@ export function RunForm({ onCreated }: Props) {
                 return;
             }
 
-            onCreated(body);
+            onSaved(body);
             formElement.reset();
 
         } catch {
@@ -60,10 +66,14 @@ export function RunForm({ onCreated }: Props) {
 
     return (
         <form onSubmit={onSubmit} className="mb-8 space-y-4 rounded border p-5">
-            <h2 className="text-xl font-semibold">Log a run</h2>
+            <h2 className="text-xl font-semibold">
+                {editingRun ? "Edit run" : "Log a run"}
+            </h2>
 
             <p className="text-sm text-zinc-500">
-                Record your latest climb through the Spire.
+                {editingRun
+                    ? "Update the details of your previous climb."
+                    : "Record your latest climb through the Spire."}
             </p>
 
             <div>
@@ -71,6 +81,7 @@ export function RunForm({ onCreated }: Props) {
                 <input
                     id="character"
                     name="character"
+                    defaultValue={editingRun?.character ?? ""}
                     placeholder="Ironclad"
                     className="block w-full rounded border p-2"
                 />
@@ -85,7 +96,7 @@ export function RunForm({ onCreated }: Props) {
                     type="number"
                     min={0}
                     max={10}
-                    defaultValue={0}
+                    defaultValue={editingRun?.ascension ?? 0}
                     required
                     className="block w-full rounded border p-2"
                 />
@@ -97,7 +108,7 @@ export function RunForm({ onCreated }: Props) {
                 <input
                     id="mode"
                     name="mode"
-                    defaultValue="standard"
+                    defaultValue={editingRun?.mode ?? "standard"}
                     className="block w-full rounded border p-2"
                 />
                 <p className="text-red-500">{fields.mode}</p>
@@ -108,7 +119,7 @@ export function RunForm({ onCreated }: Props) {
                 <select
                     id="result"
                     name="result"
-                    defaultValue=""
+                    defaultValue={editingRun?.result ?? ""}
                     className="block w-full rounded border p-2"
                 >
                     <option value="" disabled>Choose a result</option>
@@ -124,6 +135,7 @@ export function RunForm({ onCreated }: Props) {
                 <textarea
                     id="deck"
                     name="deck"
+                    defaultValue={editingRun?.deck.join(", ") ?? ""}
                     placeholder="Strike, Defend, Bash"
                     className="block w-full rounded border p-2"
                 />
@@ -135,6 +147,7 @@ export function RunForm({ onCreated }: Props) {
                 <textarea
                     id="relics"
                     name="relics"
+                    defaultValue={editingRun?.relics.join(", ") ?? ""}
                     placeholder="Burning Blood, Anchor"
                     className="block w-full rounded border p-2"
                 />
@@ -146,8 +159,18 @@ export function RunForm({ onCreated }: Props) {
                 disabled={pending}
                 className="rounded border px-4 py-2 disabled:opacity-50"
             >
-                {pending ? "Saving..." : "Save run"}
+                {pending ? "Saving..." : editingRun ? "Save changes" : "Save run"}
             </button>
+            {editingRun && (
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    disabled={pending}
+                    className="ml-4 rounded border px-4 py-2"
+                >
+                    Cancel
+                </button>
+            )}
 
             {error && <p role="alert" className="text-red-500">{error}</p>}
         </form>
