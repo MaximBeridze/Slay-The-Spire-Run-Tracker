@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RunResult {
+  win
+  loss
+  abandoned
+}
+
+model Character {
+  id   Int    @id @default(autoincrement())
+  name String
+  slug String @unique
+  runs Run[]
+}
+
+model Run {
+  id          String    @id @default(uuid())
+  characterId Int
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Restrict)
+
+  ascension Int
+  mode      String
+  result    RunResult
+  deck      String[]
+  relics    String[]
+
+  playedAt  DateTime @default(now())
+  editCount Int      @default(0)
+
+  @@index([characterId])
+}
