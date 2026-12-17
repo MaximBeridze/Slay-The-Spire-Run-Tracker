@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Run } from "@/lib/runs";
+import { RunForm } from "@/components/run-form";
 
 export function RunHistory({ initialRuns }: { initialRuns: Run[] }) {
     const [runs, setRuns] = useState(initialRuns);
@@ -29,6 +30,9 @@ export function RunHistory({ initialRuns }: { initialRuns: Run[] }) {
 
     return (
         <section>
+            {!loading && (
+                <RunForm onCreated={(run) => {setRuns((previousRuns) => [...previousRuns, run])}}/>
+            )}
             {loading && <p role="status">Refreshing run history...</p>}
             {failed && <p role="alert">Run history could not be refreshed.</p>}
 

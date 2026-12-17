@@ -1,5 +1,6 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 
 export type Run = {
@@ -11,6 +12,8 @@ export type Run = {
   deck: string[];
   relics: string[];
 };
+
+export type RunInput = Omit<Run, "id">;
 
 const runsFile = path.join(
   process.cwd(),
@@ -25,4 +28,22 @@ export async function getRuns(): Promise<Run[]> {
   );
 
   return JSON.parse(contents);
+}
+
+export async function createRun(
+  input: RunInput
+): Promise<Run> {
+  const runs = await getRuns();
+
+  const run: Run = {
+    ...input,
+    id: randomUUID(),
+  };
+
+  await writeFile(
+    runsFile,
+    JSON.stringify([...runs, run], null, 2) + "\n"
+  );
+
+  return run;
 }
